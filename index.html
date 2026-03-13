@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DualSub — 二言語字幕プレイヤー</title>
+
+<!-- PWA Meta -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#d4a853">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DualSub">
+<link rel="apple-touch-icon" href="./icon-192.svg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Cormorant+Garamond:ital,wght@0,600;1,400&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #08080f;
+  --bg2: #0f0f18;
+  --bg3: #14141f;
+  --border: rgba(255,255,255,0.07);
+  --gold: #d4a853;
+  --gold2: rgba(212,168,83,0.15);
+  --blue: #6eb5d4;
+  --blue2: rgba(110,181,212,0.15);
+  --text: #e8e6e0;
+  --muted: rgba(232,230,224,0.35);
+}
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(8,8,15,0.95);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: -0.3px;
+  line-height: 1;
+}
+.logo em { font-style: italic; color: var(--blue); }
+
+.divider-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.tagline {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 300;
+  flex: 1;
+}
+
+/* PWA install banner */
+.install-banner {
+  display: none;
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.install-banner.visible { display: flex; }
+.install-btn {
+  margin-left: auto;
+  background: var(--gold);
+  color: #08080f;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  -webkit-appearance: none;
+}
+.ios-hint {
+  display: none;
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.ios-hint.visible { display: block; }
+.ios-hint strong { color: rgba(232,230,224,0.6); }
+
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.input-section {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.url-input {
+  flex: 1;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 13px 16px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s;
+  -webkit-appearance: none;
+}
+.url-input:focus {
+  border-color: rgba(212,168,83,0.5);
+  box-shadow: 0 0 0 3px rgba(212,168,83,0.08);
+}
+.url-input::placeholder { color: var(--muted); }
+
+.load-btn {
+  background: var(--gold);
+  color: #08080f;
+  border: none;
+  border-radius: 8px;
+  padding: 13px 22px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.1s;
+  letter-spacing: 0.5px;
+  -webkit-appearance: none;
+}
+.load-btn:hover { opacity: 0.88; }
+.load-btn:active { opacity: 0.7; transform: scale(0.98); }
+
+.video-wrapper {
+  position: relative;
+  padding-bottom: 56.25%;
+  height: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  display: none;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+}
+.video-wrapper.visible { display: block; }
+.video-wrapper iframe {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  border: none;
+}
+
+.status-bar {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 4px 0;
+}
+.status-bar.loading .spinner { display: inline-block; }
+.spinner {
+  display: none;
+  width: 11px; height: 11px;
+  border: 1.5px solid var(--muted);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.subtitle-area {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 20px 24px;
+  position: relative;
+  overflow: hidden;
+}
+.subtitle-area::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 10%; right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--blue), transparent);
+  opacity: 0.4;
+}
+
+.sub-en {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(16px, 4vw, 22px);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--gold);
+  line-height: 1.5;
+  animation: fadeIn 0.2s ease;
+}
+.sub-ja {
+  font-size: clamp(13px, 3.2vw, 16px);
+  font-weight: 300;
+  color: var(--blue);
+  line-height: 1.8;
+  letter-spacing: 0.8px;
+  animation: fadeIn 0.2s ease;
+}
+.sub-placeholder {
+  font-size: 11px;
+  color: rgba(232,230,224,0.18);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cap-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.badge {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-weight: 500;
+  font-family: 'DM Mono', monospace;
+}
+.badge-en-ok { background: var(--gold2); color: var(--gold);  border: 1px solid rgba(212,168,83,0.2); }
+.badge-ja-ok { background: var(--blue2); color: var(--blue);  border: 1px solid rgba(110,181,212,0.2); }
+.badge-ng    { background: rgba(180,80,80,0.1); color: #cc8888; border: 1px solid rgba(180,80,80,0.2); }
+
+.toggle-btns { display: flex; gap: 6px; }
+.toggle-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  -webkit-appearance: none;
+}
+.toggle-btn.on-en { border-color: rgba(212,168,83,0.4); color: var(--gold); background: var(--gold2); }
+.toggle-btn.on-ja { border-color: rgba(110,181,212,0.4); color: var(--blue); background: var(--blue2); }
+.toggle-btn.off   { opacity: 0.4; }
+
+.info-note {
+  margin-top: 20px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.8;
+  letter-spacing: 0.3px;
+}
+.info-note strong { color: rgba(232,230,224,0.6); }
+
+footer {
+  text-align: center;
+  padding: 0 0 24px;
+  font-size: 10px;
+  color: rgba(232,230,224,0.15);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 440px) {
+  .input-section { flex-direction: column; }
+  .load-btn { width: 100%; padding: 14px; }
+  header { flex-wrap: wrap; gap: 8px; }
+  .tagline { display: none; }
+  .controls-row { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Dual<em>Sub</em></div>
+  <div class="divider-dot"></div>
+  <div class="tagline">二言語字幕 YouTube プレイヤー</div>
+</header>
+
+<!-- Android: beforeinstallprompt banner -->
+<div class="install-banner" id="installBanner">
+  <span>📲 ホーム画面に追加してアプリとして使えます</span>
+  <button class="install-btn" id="installBtn">追加する</button>
+</div>
+
+<!-- iOS: manual guide -->
+<div class="ios-hint" id="iosHint">
+  📲 <strong>ホーム画面に追加：</strong> SafariのShareボタン（□↑）→「ホーム画面に追加」をタップ
+</div>
+
+<div class="container">
+  <div class="input-section">
+    <input
+      type="url"
+      class="url-input"
+      id="urlInput"
+      placeholder="YouTube URLを貼り付け…"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+    >
+    <button class="load-btn" id="loadBtn" onclick="handleLoad()">▶ 再生</button>
+  </div>
+
+  <div class="video-wrapper" id="videoWrapper">
+    <div id="youtube-player"></div>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <span class="spinner" id="spinner"></span>
+    <span id="statusText">URLを入力して再生ボタンを押してください</span>
+  </div>
+
+  <div class="subtitle-area" id="subtitleArea">
+    <div class="sub-placeholder">subtitle will appear here</div>
+  </div>
+
+  <div class="controls-row" id="controlsRow" style="display:none">
+    <div class="cap-badges" id="capBadges"></div>
+    <div class="toggle-btns">
+      <button class="toggle-btn on-en" id="btnEn" onclick="toggleLang('en')">EN</button>
+      <button class="toggle-btn on-ja" id="btnJa" onclick="toggleLang('ja')">JA</button>
+    </div>
+  </div>
+
+  <div class="info-note" id="infoNote">
+    <strong>使い方：</strong> YouTubeのURLを貼り付けて「▶ 再生」を押すと、動画の下に英語・日本語の字幕が同時表示されます。<br>
+    ⚠️ 字幕の有無は動画によって異なります。字幕がない動画では表示されません。<br>
+    EN / JA ボタンで各言語の表示をオン/オフできます。
+  </div>
+</div>
+
+<footer>DualSub — for language learning</footer>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+// ============================================================
+//  Service Worker Registration
+// ============================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {/* local file — ok */});
+  });
+}
+
+// ============================================================
+//  PWA Install Prompt
+// ============================================================
+let deferredPrompt = null;
+
+// Android / Chrome
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('visible');
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('visible');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('visible');
+});
+
+// iOS Safari
+function isIos() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+}
+function isInStandaloneMode() {
+  return ('standalone' in window.navigator) && window.navigator.standalone;
+}
+if (isIos() && !isInStandaloneMode()) {
+  document.getElementById('iosHint').classList.add('visible');
+}
+
+// ============================================================
+//  State
+// ============================================================
+let player     = null;
+let ytReady    = false;
+let captionsEn = [];
+let captionsJa = [];
+let showEn     = true;
+let showJa     = true;
+let syncTimer  = null;
+let lastEn     = '';
+let lastJa     = '';
+
+// ============================================================
+//  YouTube IFrame API
+// ============================================================
+window.onYouTubeIframeAPIReady = () => { ytReady = true; };
+
+function waitForYT() {
+  return new Promise(resolve => {
+    if (ytReady) return resolve();
+    const t = setInterval(() => { if (ytReady) { clearInterval(t); resolve(); } }, 80);
+  });
+}
+
+// ============================================================
+//  Utilities
+// ============================================================
+function extractVideoId(raw) {
+  raw = raw.trim();
+  const patterns = [
+    /[?&]v=([A-Za-z0-9_-]{11})/,
+    /youtu\.be\/([A-Za-z0-9_-]{11})/,
+    /\/embed\/([A-Za-z0-9_-]{11})/,
+    /\/shorts\/([A-Za-z0-9_-]{11})/,
+  ];
+  for (const p of patterns) {
+    const m = raw.match(p);
+    if (m) return m[1];
+  }
+  if (/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
+  return null;
+}
+
+function decodeEntities(str) {
+  return str
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function setStatus(text, loading = false) {
+  document.getElementById('statusText').textContent = text;
+  const bar = document.getElementById('statusBar');
+  const sp  = document.getElementById('spinner');
+  bar.className = 'status-bar' + (loading ? ' loading' : '');
+  sp.style.display = loading ? 'inline-block' : 'none';
+}
+
+// ============================================================
+//  Caption Fetching
+// ============================================================
+const PROXIES = [
+  'https://api.allorigins.win/raw?url=',
+  'https://corsproxy.io/?',
+];
+
+async function proxyFetch(url) {
+  for (const proxy of PROXIES) {
+    try {
+      const res = await fetch(proxy + encodeURIComponent(url), { signal: AbortSignal.timeout(8000) });
+      if (res.ok) {
+        const text = await res.text();
+        if (text && text.length > 10) return text;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function fetchCaptionList(videoId) {
+  const text = await proxyFetch(`https://www.youtube.com/api/timedtext?v=${videoId}&type=list`);
+  if (!text) return [];
+  try {
+    const doc = new DOMParser().parseFromString(text, 'text/xml');
+    return Array.from(doc.querySelectorAll('track')).map(t => ({
+      langCode: t.getAttribute('lang_code') || '',
+      name:     t.getAttribute('name') || '',
+      kind:     t.getAttribute('kind') || '',
+    }));
+  } catch (_) { return []; }
+}
+
+async function fetchCaptions(videoId, lang, name = '', kind = '') {
+  let url = `https://www.youtube.com/api/timedtext?v=${videoId}&lang=${lang}`;
+  if (name) url += `&name=${encodeURIComponent(name)}`;
+  if (kind) url += `&kind=${kind}`;
+  const text = await proxyFetch(url);
+  if (!text) return [];
+  try {
+    const doc   = new DOMParser().parseFromString(text, 'text/xml');
+    const nodes = doc.querySelectorAll('text');
+    if (!nodes.length) return [];
+    return Array.from(nodes).map(el => ({
+      start: parseFloat(el.getAttribute('start') || '0'),
+      dur:   parseFloat(el.getAttribute('dur')   || '2'),
+      text:  decodeEntities(el.textContent),
+    }));
+  } catch (_) { return []; }
+}
+
+async function loadCaptions(videoId) {
+  const tracks = await fetchCaptionList(videoId);
+  const findTrack = lang => tracks.find(t => t.langCode === lang) || { langCode: lang, name: '', kind: '' };
+  const [en, ja] = await Promise.all([
+    fetchCaptions(videoId, 'en', findTrack('en').name, findTrack('en').kind),
+    fetchCaptions(videoId, 'ja', findTrack('ja').name, findTrack('ja').kind),
+  ]);
+  const finalEn = en.length ? en : await fetchCaptions(videoId, 'en', '', 'asr');
+  const finalJa = ja.length ? ja : await fetchCaptions(videoId, 'ja', '', 'asr');
+  return { en: finalEn, ja: finalJa };
+}
+
+// ============================================================
+//  Subtitle Sync
+// ============================================================
+function getCapAt(captions, t) {
+  for (const c of captions) {
+    if (t >= c.start && t < c.start + c.dur) return c.text;
+  }
+  return '';
+}
+
+function renderSubs() {
+  if (!player || !player.getCurrentTime) return;
+  const t  = player.getCurrentTime();
+  const en = showEn && captionsEn.length ? getCapAt(captionsEn, t) : '';
+  const ja = showJa && captionsJa.length ? getCapAt(captionsJa, t) : '';
+  if (en === lastEn && ja === lastJa) return;
+  lastEn = en; lastJa = ja;
+  const area = document.getElementById('subtitleArea');
+  if (!en && !ja) { area.innerHTML = '<div class="sub-placeholder">♦</div>'; return; }
+  let html = '';
+  if (en) html += `<div class="sub-en">${en}</div>`;
+  if (ja) html += `<div class="sub-ja">${ja}</div>`;
+  area.innerHTML = html;
+}
+
+function startSync() {
+  if (syncTimer) return;
+  syncTimer = setInterval(renderSubs, 120);
+}
+function stopSync() {
+  clearInterval(syncTimer);
+  syncTimer = null;
+}
+
+function onPlayerStateChange(e) {
+  if (e.data === YT.PlayerState.PLAYING) startSync();
+  else stopSync();
+}
+
+// ============================================================
+//  Toggle Language
+// ============================================================
+function toggleLang(lang) {
+  if (lang === 'en') {
+    showEn = !showEn;
+    document.getElementById('btnEn').className = 'toggle-btn ' + (showEn ? 'on-en' : 'off');
+  } else {
+    showJa = !showJa;
+    document.getElementById('btnJa').className = 'toggle-btn ' + (showJa ? 'on-ja' : 'off');
+  }
+  lastEn = ''; lastJa = '';
+  renderSubs();
+}
+
+// ============================================================
+//  Main
+// ============================================================
+async function handleLoad() {
+  const input = document.getElementById('urlInput').value.trim();
+  if (!input) return;
+  const videoId = extractVideoId(input);
+  if (!videoId) { setStatus('URLの形式が正しくありません'); return; }
+
+  stopSync();
+  captionsEn = []; captionsJa = [];
+  lastEn = ''; lastJa = '';
+
+  document.getElementById('videoWrapper').classList.add('visible');
+  document.getElementById('controlsRow').style.display = 'flex';
+  document.getElementById('infoNote').style.display = 'none';
+  document.getElementById('subtitleArea').innerHTML = '<div class="sub-placeholder">読み込み中...</div>';
+  document.getElementById('capBadges').innerHTML = '';
+  setStatus('動画を読み込んでいます...', true);
+
+  await waitForYT();
+
+  if (player) {
+    player.loadVideoById(videoId);
+  } else {
+    player = new YT.Player('youtube-player', {
+      videoId,
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => {},
+        onStateChange: onPlayerStateChange,
+      },
+    });
+  }
+
+  setStatus('字幕データを取得しています...', true);
+  const { en, ja } = await loadCaptions(videoId);
+  captionsEn = en;
+  captionsJa = ja;
+
+  const badgesEl = document.getElementById('capBadges');
+  badgesEl.innerHTML = [
+    `<span class="badge ${en.length ? 'badge-en-ok' : 'badge-ng'}">EN ${en.length ? en.length + '行' : '字幕なし'}</span>`,
+    `<span class="badge ${ja.length ? 'badge-ja-ok' : 'badge-ng'}">JA ${ja.length ? ja.length + '行' : '字幕なし'}</span>`,
+  ].join('');
+
+  if (en.length || ja.length) {
+    setStatus('');
+    document.getElementById('subtitleArea').innerHTML = '<div class="sub-placeholder">▶ 再生してください</div>';
+  } else {
+    setStatus('この動画には字幕が見つかりませんでした');
+    document.getElementById('subtitleArea').innerHTML = '<div class="sub-placeholder">字幕データなし</div>';
+  }
+}
+
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleLoad();
+});
+</script>
+</body>
+</html>
